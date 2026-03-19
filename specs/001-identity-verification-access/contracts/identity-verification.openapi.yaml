@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Identity Verification for Sensitive Account Actions API
+  version: 1.0.0
+  description: Contrato RF-15 para verificacion de identidad previa a acciones sensibles de cuenta, reutilizado por clientes web, movil y CLI.
+servers:
+  - url: https://api.example.com
+paths:
+  /auth/identity-verification/challenges:
+    post:
+      summary: Solicitar desafio de verificacion para accion sensible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountIdentifier, actionType]
+              properties:
+                accountIdentifier:
+                  type: string
+                actionType:
+                  type: string
+                  enum: [PASSWORD_CHANGE, PASSWORD_RESET_CONFIRM, EMAIL_UPDATE, SESSIONS_REVOKE, ACCOUNT_UNLOCK]
+                channel:
+                  type: string
+                  enum: [EMAIL]
+                  default: EMAIL
+      responses:
+        '200':
+          description: Desafio generado o respuesta neutral de seguridad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeResponse'
+        '429':
+          description: Limite de 5 solicitudes por hora excedido por cuenta o IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/identity-verification/validate:
+    post:
+      summary: Validar codigo temporal y autorizar accion sensible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, code]
+              properties:
+                challengeId:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+      responses:
+        '200':
+          description: Identidad validada y accion autorizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationSuccess'
+        '400':
+          description: Codigo invalido, expirado, reutilizado o desafio no elegible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Exceso de intentos de validacion (5) y bloqueo temporal de 15 minutos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ChallengeResponse:
+      type: object
+      required: [status, message, challengeId, expiresInSeconds]
+      properties:
+        status:
+          type: string
+          example: pending_verification
+        challengeId:
+          type: string
+          format: uuid
+        expiresInSeconds:
+          type: integer
+          minimum: 1
+          maximum: 900
+          example: 900
+        message:
+          type: string
+          example: Se envio un codigo temporal al medio registrado para validar tu identidad.
+
+    VerificationSuccess:
+      type: object
+      required: [status, message, actionType]
+      properties:
+        status:
+          type: string
+          example: identity_verified
+        actionType:
+          type: string
+          example: PASSWORD_CHANGE
+        message:
+          type: string
+          example: Identidad validada. La accion sensible fue autorizada.
+
+    ErrorResponse:
+      type: object
+      required: [status, code, message]
+      properties:
+        status:
+          type: string
+          example: error
+        code:
+          type: string
+          example: CODE_EXPIRED
+        message:
+          type: string
+          example: El codigo no pudo validarse. Verifica e intenta nuevamente.
+        retryAfterSeconds:
+          type: integer
+          minimum: 1
+          example: 900
+
+x-security-controls:
+  - challenge codes hashed at rest (SHA-256)
+  - challenge expiration fixed at 15 minutes and single-use enforcement
+  - failed-attempts threshold 5 and temporary protection of 15 minutes
+  - challenge request rate limiting 5/hour per account or IP
+  - strong input validation for challenge and code payloads
+  - neutral error responses to prevent user enumeration
+  - baseline alignment with OWASP ASVS and OWASP Top 10
+  - structured audit trail for verification and sensitive action outcome

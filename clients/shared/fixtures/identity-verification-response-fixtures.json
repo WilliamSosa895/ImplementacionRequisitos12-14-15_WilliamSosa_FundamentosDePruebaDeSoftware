@@ -1,0 +1,34 @@
+{
+  "challengeSuccess": {
+    "status": "pending_verification",
+    "challengeId": "00000000-0000-4000-a000-000000000001",
+    "expiresInSeconds": 900,
+    "message": "Se envio un codigo temporal al medio registrado para validar tu identidad."
+  },
+  "verifySuccess": {
+    "status": "identity_verified",
+    "actionType": "PASSWORD_CHANGE",
+    "message": "Identidad validada. La accion sensible fue autorizada."
+  },
+  "errors": {
+    "invalidCode": {
+      "status": "error",
+      "code": "INVALID_CODE",
+      "message": "El codigo no pudo validarse.",
+      "nextAction": "Verifica el codigo e intenta nuevamente."
+    },
+    "codeExpired": {
+      "status": "error",
+      "code": "CODE_EXPIRED",
+      "message": "El codigo no pudo validarse.",
+      "nextAction": "Solicita un nuevo codigo de verificacion."
+    },
+    "rateLimited": {
+      "status": "error",
+      "code": "RATE_LIMIT_EXCEEDED",
+      "message": "No fue posible generar un nuevo codigo por el momento.",
+      "nextAction": "Espera unos minutos e intenta nuevamente.",
+      "retryAfterSeconds": 900
+    }
+  }
+}

@@ -1,0 +1,9 @@
+const EXIT_CODES = {
+  SUCCESS: 0,
+  VALIDATION_ERROR: 2,
+  API_ERROR: 3,
+  USAGE_ERROR: 4,
+  UNEXPECTED_ERROR: 10
+};
+
+export { EXIT_CODES };

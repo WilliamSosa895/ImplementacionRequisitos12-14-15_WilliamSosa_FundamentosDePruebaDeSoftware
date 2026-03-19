@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "scenario": "success",
+      "web": "success",
+      "mobile": "success",
+      "cli": "success"
+    },
+    {
+      "scenario": "invalid-code",
+      "web": "validation-error",
+      "mobile": "validation-error",
+      "cli": "validation-error"
+    },
+    {
+      "scenario": "attempts-exceeded",
+      "web": "locked",
+      "mobile": "locked",
+      "cli": "locked"
+    },
+    {
+      "scenario": "rate-limit",
+      "web": "rate-limited",
+      "mobile": "rate-limited",
+      "cli": "rate-limited"
+    }
+  ]
+}

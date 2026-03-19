@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: password-reset-postgres
+    environment:
+      POSTGRES_DB: password_reset_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d password_reset_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: password-reset-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: password-reset-backend
+    environment:
+      PORT: 3000
+      NODE_OPTIONS: --dns-result-order=ipv4first
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/password_reset_db
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
+      SMTP_DEBUG_BCC: ${SMTP_DEBUG_BCC:-}
+      SMTP_RETRY_ATTEMPTS: ${SMTP_RETRY_ATTEMPTS:-3}
+      SMTP_RETRY_DELAY_MS: ${SMTP_RETRY_DELAY_MS:-1200}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5273}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5273}
+      BCRYPT_COST: 12
+      TOKEN_TTL_MINUTES: 15
+      RATE_LIMIT_MAX_REQUESTS: 5
+      RATE_LIMIT_WINDOW_MS: 3600000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: password-reset-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-5273}:5173"
+
+volumes:
+  postgres_data:

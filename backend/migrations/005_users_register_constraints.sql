@@ -1,0 +1,11 @@
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT NOW();
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+
+UPDATE users
+SET active = is_active
+WHERE active IS DISTINCT FROM is_active;
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique_idx ON users (email);
